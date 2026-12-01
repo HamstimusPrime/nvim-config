@@ -51,9 +51,6 @@ vim.keymap.set('n', '<leader>ts', function() require('markid').shuffle() end, { 
 vim.keymap.set('n', '<leader>tw', function() require('markid').shuffle_word_under_cursor() end, { desc = 'shuffle color for word under cursor' })
 vim.keymap.set('n', '<leader>tr', function() require('markid').reset_word_under_cursor() end, { desc = 'reset color for word under cursor' })
 
-
-
-
 -- For default preset
 vim.keymap.set('n', '<leader>m', function() require('treesj').toggle() end)
 -- For extending default preset with `recursive = true`
@@ -309,13 +306,13 @@ require('lazy').setup {
       build = ':TSUpdate',
       config = function()
         require('nvim-treesitter').setup {
-          ensure_installed = { 'python', 'lua', 'go', 'javascript', 'java' },
+          ensure_installed = { 'python', 'lua', 'go', 'javascript', 'java', 'c', 'cpp', 'cmake', 'make' },
           auto_install = true,
         } -- no .configs, no .config
 
         -- enable treesitter highlighting per filetype, the new way
         vim.api.nvim_create_autocmd('FileType', {
-          pattern = { 'go', 'lua', 'python', 'javascript', 'typescript', 'java', 'html', 'javascriptreact', 'typescriptreact' },
+          pattern = { 'go', 'lua', 'python', 'javascript', 'typescript', 'java', 'html', 'javascriptreact', 'typescriptreact', 'c', 'cpp' },
           callback = function() vim.treesitter.start() end,
         })
       end,
@@ -724,7 +721,7 @@ require('lazy').setup {
 }
 require('mason').setup()
 require('mason-lspconfig').setup {
-  ensure_installed = { 'gopls', 'jdtls', 'pyright', 'jsonls', 'ts_ls' },
+  ensure_installed = { 'gopls', 'jdtls', 'pyright', 'jsonls', 'ts_ls', 'clangd' },
   automatic_installation = true,
 }
 
@@ -767,10 +764,23 @@ vim.lsp.config('jsonls', {
   },
 })
 
+vim.lsp.config('clangd', {
+  cmd = {
+    'clangd',
+    '--background-index',
+    '--clang-tidy', -- enables clang-tidy linting
+    '--header-insertion=iwyu',
+    '--completion-style=detailed',
+    '--function-arg-placeholders=true',
+  },
+})
+
+vim.lsp.enable 'clangd'
 vim.lsp.enable 'jsonls'
 vim.lsp.enable 'ts_ls'
 vim.lsp.enable 'gopls'
 vim.lsp.enable 'pyright'
+vim.lsp.enable 'postgres_lsp'
 local null_ls = require 'null-ls'
 
 null_ls.setup {
@@ -779,8 +789,27 @@ null_ls.setup {
     null_ls.builtins.formatting.gofmt,
     null_ls.builtins.formatting.goimports,
     null_ls.builtins.formatting.prettier,
+    null_ls.builtins.diagnostics.sqlfluff,
+    null_ls.builtins.formatting.sqlfluff,
+    -- null_ls.builtins.formatting.pg_format,
+    -- null_ls.builtins.formatting.pg_format,
+    -- null_ls.builtins.formatting.pg_format.with {
+    --   extra_args = {
+    --     '--space',
+    --     '5', -- indent width (default 4)
+    --     '--keyword-case',
+    --     '2', -- 0 = unchanged, 1 = lower, 2 = upper (default), 3 = capitalize
+    --     '--function-case',
+    --     '1', -- same values, for function names
+    --     '--wrap-limit',
+    --     '100', -- wrap lines longer than this
+    --     '--comma-break', -- put commas at the start of lines
+    --   },
+    -- },
     require 'none-ls.formatting.ruff', -- moved from builtins
     require 'none-ls.diagnostics.ruff', -- moved from builtins
+
+    -- SQL formatting
 
     -- Linting
     null_ls.builtins.diagnostics.golangci_lint.with {
@@ -823,6 +852,10 @@ vim.keymap.set('n', '<leader>r', function()
     base = 'python3 ' .. file
   elseif ft == 'go' then
     base = 'go run ' .. file
+  elseif ft == 'c' then
+    base = 'gcc -Wall -Wextra -g ' .. vim.fn.shellescape(file) .. ' -o /tmp/a.out && /tmp/a.out'
+  elseif ft == 'cpp' then
+    base = 'g++ -std=c++20 -Wall -Wextra -g ' .. vim.fn.shellescape(file) .. ' -o /tmp/a.out && /tmp/a.out'
   else
     print('No run command set for filetype: ' .. ft)
     return
@@ -894,6 +927,15 @@ vim.api.nvim_create_autocmd('FileType', {
         if picker then last_term[name] = picker:_get_prompt() end
       end,
     })
+  end,
+})
+
+vim.api.nvim_create_autocmd('FileType', {
+  pattern = 'c,cpp',
+  callback = function()
+    vim.opt_local.tabstop = 4
+    vim.opt_local.shiftwidth = 4
+    vim.opt_local.softtabstop = 4
   end,
 })
 
