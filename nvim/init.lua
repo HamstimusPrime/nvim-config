@@ -602,7 +602,7 @@ require('lazy').setup {
           if vim.fn.filereadable(venv_python) == 1 then return venv_python end
 
           -- fall back to a system python if no .venv is found
-          return '/opt/homebrew/opt/python@3.14/bin/python3.14'
+          return vim.fn.stdpath ('data') .. '/mason/packages/debugpy/venv/bin/python'
         end
 
         require('dap-python').setup(get_python_path())
@@ -852,6 +852,10 @@ vim.keymap.set('n', '<leader>r', function()
     base = 'python3 ' .. file
   elseif ft == 'go' then
     base = 'go run ' .. file
+  elseif ft == 'javascript' then
+    base = 'node ' .. vim.fn.shellescape(file)
+  elseif ft == 'typescript' then
+    base = 'npx tsx ' .. vim.fn.shellescape(file)
   elseif ft == 'c' then
     base = 'gcc -Wall -Wextra -g ' .. vim.fn.shellescape(file) .. ' -o /tmp/a.out && /tmp/a.out'
   elseif ft == 'cpp' then
